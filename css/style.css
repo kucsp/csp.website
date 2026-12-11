@@ -297,6 +297,16 @@ a:hover {
   justify-self: end;
 }
 
+.hero-tiles {
+  --gap: 4px;
+  --tile-r: 4px;
+  cursor: default;
+}
+
+.hero-tiles .tile {
+  will-change: transform, opacity;
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(var(--cols, 4), 1fr);
