@@ -67,7 +67,7 @@ function renderHeader() {
   mount.innerHTML = `
     <div class="nav-bar">
       <a class="brand" href="index.html">
-        <img src="assets/images/logo-cream.png" alt="" />
+        <img src="assets/images/logo.png" alt="" />
         <span>CSP Lab</span>
       </a>
       <button class="nav-toggle" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="nav-links">☰</button>
