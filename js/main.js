@@ -163,28 +163,24 @@ function inLetter(r, c) {
   return LETTERS["CSP"[Math.floor(c / 4)]][lr * 3 + (c % 4)] === "1";
 }
 
-// Timeline (ms): free pattern, the word rising, holding, sinking back.
-const HERO_FREE = 3600;
-const HERO_RISE = 2200;
-const HERO_HOLD = 3200;
-const HERO_FALL = 2200;
-const HERO_PERIOD = HERO_FREE + HERO_RISE + HERO_HOLD + HERO_FALL;
-
-const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-const lerp = (a, b, k) => a + (b - a) * k;
-
-// how "formed" the word is at time t for a tile with the given delay (0..1)
-function formAt(t, delay) {
-  const p = (((t - delay) % HERO_PERIOD) + HERO_PERIOD) % HERO_PERIOD;
-  if (p < HERO_FREE) return 0;
-  if (p < HERO_FREE + HERO_RISE) return smooth((p - HERO_FREE) / HERO_RISE);
-  if (p < HERO_FREE + HERO_RISE + HERO_HOLD) return 1;
-  return 1 - smooth((p - HERO_FREE - HERO_RISE - HERO_HOLD) / HERO_FALL);
-}
-
 function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
+
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Timeline (ms)
+const HERO_SCATTERED = 3200; // pieces wander, turning
+const HERO_STEP = 85; // gap between one piece setting off and the next
+const HERO_MOVE = 1100; // how long one piece takes to slide into place
+const HERO_HOLD = 3400; // the finished word stays up
 
 function setupHeroTiles() {
   const container = document.querySelector(".tiles[data-tiles='hero']");
@@ -192,65 +188,92 @@ function setupHeroTiles() {
   container.innerHTML = "";
   container.style.setProperty("--cols", HERO_COLS);
 
-  const shapes = ["q", "q", "h", "c", "t"];
-  const tiles = [];
-  for (let r = 0; r < HERO_ROWS; r++) {
-    for (let c = 0; c < HERO_COLS; c++) {
-      const letter = inLetter(r, c);
-      // letter tiles get two strong colours so the word reads as solid shapes
-      const bg = letter ? pick(PALETTE) : pick(PALETTE.concat(["tile-cream", "tile-cream"]));
-      let fg = letter ? pick(PALETTE.filter((x) => x !== bg)) : pick(PALETTE.concat(["tile-cream"]));
-      if (fg === bg) fg = "tile-cream";
-      const turns = Math.floor(Math.random() * 4);
-
-      const el = document.createElement("div");
-      el.className = `tile ${pick(shapes)}`;
-      el.dataset.turns = turns;
-      el.style.cssText = `--bg:var(--${bg});--fg:var(--${fg});--rot:${turns * 90}deg`;
-      el.appendChild(document.createElement("i"));
-      container.appendChild(el);
-      // the change rolls outward from the middle like a wave
-      tiles.push({ el, letter, delay: Math.hypot(r - 4, (c - 5) * 0.8) * 140 });
-    }
+  // 1. a quiet board of pale tiles that never changes colour
+  const board = document.createElement("div");
+  board.className = "hero-board";
+  for (let i = 0; i < HERO_COLS * HERO_ROWS; i++) {
+    const el = document.createElement("div");
+    el.className = `tile ${pick(["q", "h", "c", "t"])}`;
+    el.dataset.turns = Math.floor(Math.random() * 4);
+    el.style.cssText = `--bg:var(--tile-cream);--fg:var(--paper-deep);--rot:${el.dataset.turns * 90}deg`;
+    el.appendChild(document.createElement("i"));
+    board.appendChild(el);
   }
+  container.appendChild(board);
 
-  const render = (t) => {
-    tiles.forEach((tile) => {
-      const k = formAt(t, tile.delay);
-      const scale = tile.letter ? lerp(1, 1.06, k) : lerp(1, 0.5, k);
-      tile.el.style.transform = `scale(${scale.toFixed(3)})`;
-      tile.el.style.opacity = tile.letter ? "1" : lerp(1, 0.1, k).toFixed(3);
-    });
+  // 2. the coloured pieces, one for every cell of the word
+  const slots = [];
+  for (let r = 0; r < HERO_ROWS; r++) {
+    for (let c = 0; c < HERO_COLS; c++) if (inLetter(r, c)) slots.push([r, c]);
+  }
+  // build the word letter by letter, left to right, top to bottom
+  slots.sort((a, b) => Math.floor(a[1] / 4) - Math.floor(b[1] / 4) || a[0] - b[0] || a[1] - b[1]);
+
+  const layer = document.createElement("div");
+  layer.className = "hero-pieces";
+  const pieces = slots.map(([r, c]) => {
+    const bg = pick(PALETTE);
+    const fg = pick(PALETTE.filter((x) => x !== bg));
+    const el = document.createElement("div");
+    el.className = `tile piece ${pick(["q", "q", "h", "c", "t"])}`;
+    el.dataset.turns = Math.floor(Math.random() * 4);
+    el.style.cssText = `--bg:var(--${bg});--fg:var(--${fg});--rot:${el.dataset.turns * 90}deg`;
+    el.appendChild(document.createElement("i"));
+    layer.appendChild(el);
+    return { el, home: [r, c] };
+  });
+  container.appendChild(layer);
+
+  const place = (piece, [r, c], delay) => {
+    piece.el.style.transitionDelay = `${delay}ms`;
+    piece.el.style.setProperty("--r", r);
+    piece.el.style.setProperty("--c", c);
   };
 
+  // scatter: every piece to its own random cell
+  const scatter = (stagger) => {
+    const cells = [];
+    for (let r = 0; r < HERO_ROWS; r++) for (let c = 0; c < HERO_COLS; c++) cells.push([r, c]);
+    const spots = shuffle(cells);
+    shuffle(pieces).forEach((piece, i) => place(piece, spots[i], stagger ? i * 45 : 0));
+  };
+  const assemble = () => pieces.forEach((piece, i) => place(piece, piece.home, i * HERO_STEP));
+
   if (REDUCED_MOTION) {
-    // no motion: just show the word, fully formed
-    render(HERO_FREE + HERO_RISE + HERO_HOLD / 2 + 1000);
+    pieces.forEach((piece) => place(piece, piece.home, 0));
     return;
   }
 
-  // keep turning tiles the whole time, and only animate while on screen
+  scatter(false);
+
   let visible = true;
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(container);
   }
+
+  // pieces (and a few board tiles) keep turning the whole time
+  const boardTiles = board.querySelectorAll(".tile");
   setInterval(() => {
     if (!visible || document.hidden) return;
-    turn(pick(tiles).el);
-    turn(pick(tiles).el);
-  }, 300);
+    turn(pick(pieces).el);
+    turn(pick(pieces).el);
+    turn(pick(boardTiles));
+  }, 320);
 
   container.addEventListener("pointerover", (e) => {
     const tile = e.target.closest(".tile");
     if (tile && e.pointerType === "mouse") turn(tile);
   });
 
-  const start = performance.now();
-  const frame = (now) => {
-    if (visible && !document.hidden) render(now - start);
-    requestAnimationFrame(frame);
+  const assembleTime = (pieces.length - 1) * HERO_STEP + HERO_MOVE;
+  const cycle = () => {
+    assemble();
+    setTimeout(() => {
+      scatter(true);
+      setTimeout(cycle, HERO_SCATTERED + pieces.length * 45);
+    }, assembleTime + HERO_HOLD);
   };
-  requestAnimationFrame(frame);
+  setTimeout(cycle, HERO_SCATTERED);
 }
 
 function setupPageHeader() {
