@@ -688,7 +688,6 @@ main > section:nth-of-type(even) .card {
   object-fit: cover;
   margin: 6px auto 18px;
   background: var(--paper-deep);
-  box-shadow: 0 0 0 5px #fff, 0 0 0 11px var(--ring, var(--yellow));
   transition: transform 0.5s var(--ease-bounce), border-radius 0.5s var(--ease-out);
 }
 
