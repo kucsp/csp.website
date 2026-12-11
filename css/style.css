@@ -1,6 +1,6 @@
 /* ==========================================================================
-   CSP Lab website — "blocks" poster style
-   Deep brown ground, flat tilted colour blocks, wide-tracked caps, paper grain.
+   CSP Lab website — "tiles" style
+   Warm white ground, a modular grid of turning geometric tiles, KU crimson accent.
    ========================================================================== */
 
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap");
@@ -17,14 +17,15 @@
   --ink-muted: #6d4a30;
   --ink-faint: #957560;
 
-  /* blocks */
-  --red: #ff5a1f;
-  --yellow: #fdd33c;
-  --sky: #8ec6e6;
-  --orange: #ff9b22;
-  --pink: #f584c3;
-  --olive: #8e8a17;
-  --blue: #2c74cf;
+  /* palette — anchored on Korea University crimson */
+  --crimson: #b42b3f;
+  --mustard: #f2c14e;
+  --lavender: #a99be0;
+  --coral: #f08a5d;
+  --mint: #a9dcc6;
+  --teal: #23877f;
+  --navy: #233a63;
+  --tile-cream: #f3ebdf;
 
   --max-width: 1160px;
   --radius: 4px;
@@ -72,7 +73,7 @@ img {
 }
 
 a {
-  color: var(--blue);
+  color: var(--navy);
   text-decoration: none;
   transition: color 0.15s ease;
 }
@@ -83,7 +84,7 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 3px solid var(--orange);
+  outline: 3px solid var(--coral);
   outline-offset: 2px;
 }
 
@@ -91,24 +92,6 @@ a:hover {
   max-width: var(--max-width);
   margin: 0 auto;
   padding: 0 28px;
-}
-
-/* Wide-tracked caps, the poster's signature line ------------------------- */
-.spaced {
-  display: flex;
-  justify-content: space-between;
-  gap: 1em;
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: 0.82rem;
-  letter-spacing: 0.42em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-
-.spaced span:last-child {
-  margin-right: -0.42em;
 }
 
 /* Header / nav ------------------------------------------------------------ */
@@ -144,7 +127,7 @@ a:hover {
 
 .brand:hover {
   text-decoration: none;
-  color: var(--red);
+  color: var(--crimson);
 }
 
 .brand img {
@@ -184,14 +167,14 @@ a:hover {
 
 .nav-links a.active {
   color: var(--ink);
-  background: var(--yellow);
+  background: var(--mustard);
   transform: rotate(-2deg);
 }
 
-.nav-links a:nth-child(2).active { background: var(--sky); transform: rotate(2deg); }
-.nav-links a:nth-child(3).active { background: var(--pink); }
-.nav-links a:nth-child(4).active { background: var(--orange); transform: rotate(2deg); }
-.nav-links a:nth-child(5).active { background: var(--red); color: var(--cream); }
+.nav-links a:nth-child(2).active { background: var(--lavender); transform: rotate(2deg); }
+.nav-links a:nth-child(3).active { background: var(--mint); }
+.nav-links a:nth-child(4).active { background: var(--coral); transform: rotate(2deg); }
+.nav-links a:nth-child(5).active { background: var(--crimson); color: var(--cream); }
 
 .nav-toggle {
   display: none;
@@ -267,12 +250,12 @@ a:hover {
 .hero .tag {
   display: inline-block;
   font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.32em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink);
-  background: var(--sky);
+  background: var(--lavender);
   padding: 7px 14px 7px 16px;
   margin-bottom: 26px;
   transform: rotate(-2deg);
@@ -288,7 +271,7 @@ a:hover {
 
 .hero h1 em {
   font-style: normal;
-  color: var(--red);
+  color: var(--crimson);
 }
 
 .hero p {
@@ -305,69 +288,60 @@ a:hover {
   margin-top: 32px;
 }
 
-/* the poster composition */
-.poster {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
+/* the tile composition ---------------------------------------------------
+   A grid of square tiles. Each tile is a flat colour with one shape cut in
+   (quarter circle, half circle, circle, triangle) that turns in 90° steps. */
+.tiles-wrap {
+  width: 100%;
+  max-width: 520px;
+  justify-self: end;
 }
 
-.blocks {
-  position: relative;
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), 1fr);
+  gap: var(--gap, 8px);
   width: 100%;
-  aspect-ratio: 1 / 1.04;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
-.block {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: var(--w);
-  height: var(--h);
-  background: var(--c);
-  transform: translate(var(--px, 0px), var(--py, 0px)) rotate(var(--r, 0deg));
-  transition: transform 0.9s var(--ease-out);
-  will-change: transform;
+.tile {
+  position: relative;
+  aspect-ratio: 1;
+  background: var(--bg);
+  border-radius: var(--tile-r, 6px);
+  overflow: hidden;
 }
 
-.block > i {
+.tile > i {
   position: absolute;
   inset: 0;
-  background: inherit;
-  border-radius: inherit;
+  background: var(--fg);
+  transform: rotate(var(--rot, 0deg));
+  transition: transform 0.8s var(--ease-bounce), background 0.5s ease;
 }
 
-.block.round { border-radius: 50%; }
-.block.dome { border-radius: 999px 999px 0 0; }
+.tile.q > i { clip-path: circle(100% at 100% 100%); }
+.tile.h > i { clip-path: circle(50% at 50% 100%); }
+.tile.c > i { clip-path: circle(36% at 50% 50%); }
+.tile.t > i { clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.tile.f > i { display: none; }
 
-/* entrance: each block drops in and settles, one after another */
-.blocks.is-stacking .block > i {
-  animation: block-drop 0.85s var(--ease-bounce) both;
-  animation-delay: calc(var(--i) * 0.11s);
+/* entrance: tiles pop in along the diagonal */
+.tiles.is-entering .tile {
+  animation: tile-in 0.7s var(--ease-bounce) both;
+  animation-delay: calc(var(--d) * 70ms);
 }
 
-/* idle: a slow, uneven sway so the stack feels alive */
-.blocks.is-idle .block > i {
-  animation: block-sway var(--dur, 7s) ease-in-out infinite alternate;
-  animation-delay: calc(var(--i) * -1.3s);
+@keyframes tile-in {
+  from { transform: scale(0.2); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 
-@keyframes block-drop {
-  0% { transform: translateY(-120%) rotate(calc(var(--spin, 8deg) * -1)); opacity: 0; }
-  55% { opacity: 1; }
-  100% { transform: translateY(0) rotate(0deg); opacity: 1; }
-}
-
-@keyframes block-sway {
-  0% { transform: translate(0, 0) rotate(0deg); }
-  100% { transform: translate(var(--dx, 3px), var(--dy, -5px)) rotate(var(--dr, 1.2deg)); }
-}
-
-.poster-hint {
-  margin: -6px 0 0;
-  font-size: 0.78rem;
+.tiles-hint {
+  margin: 14px 0 0;
+  font-size: 0.8rem;
   color: var(--ink-faint);
   text-align: right;
 }
@@ -382,21 +356,9 @@ a:hover {
     gap: 44px;
   }
 
-  .poster {
-    max-width: 480px;
-    width: 100%;
-    margin: 0 auto;
-  }
-}
-
-@media (max-width: 520px) {
-  .spaced {
-    letter-spacing: 0.16em;
-    font-size: 0.66rem;
-  }
-
-  .spaced span:last-child {
-    margin-right: -0.16em;
+  .tiles-wrap {
+    max-width: 440px;
+    justify-self: center;
   }
 }
 
@@ -418,10 +380,11 @@ a:hover {
 .page-header .eyebrow {
   display: block;
   font-family: var(--font-display);
-  font-size: 0.8rem;
-  letter-spacing: 0.42em;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--red);
+  color: var(--crimson);
   margin-bottom: 14px;
 }
 
@@ -439,28 +402,25 @@ a:hover {
   max-width: 560px;
 }
 
-.header-blocks {
+.header-tiles {
   position: absolute;
   right: max(28px, calc((100vw - var(--max-width)) / 2 + 28px));
   top: 50%;
-  width: 300px;
-  height: 200px;
+  width: 216px;
   transform: translateY(-50%);
-  pointer-events: none;
-}
-
-.header-blocks .block > i {
-  animation: block-drop 0.85s var(--ease-bounce) both, block-sway var(--dur, 7s) ease-in-out 0.9s infinite alternate;
-  animation-delay: calc(var(--i) * 0.1s), calc(var(--i) * 0.1s + 0.9s);
+  --gap: 6px;
+  --tile-r: 4px;
+  cursor: default;
 }
 
 @media (max-width: 860px) {
-  .header-blocks {
+  .header-tiles {
     width: 96px;
-    height: 64px;
     top: 18px;
     right: 18px;
     transform: none;
+    --gap: 3px;
+    --tile-r: 2px;
   }
 }
 
@@ -492,12 +452,12 @@ main > section:nth-of-type(even) {
   right: -10px;
   bottom: 2px;
   height: 0.6em;
-  background: var(--yellow);
+  background: var(--mustard);
   transform: rotate(-1.5deg);
 }
 
-section:nth-of-type(3n + 2) .section-title::before { background: var(--sky); transform: rotate(1.2deg); }
-section:nth-of-type(3n + 3) .section-title::before { background: var(--pink); }
+section:nth-of-type(3n + 2) .section-title::before { background: var(--lavender); transform: rotate(1.2deg); }
+section:nth-of-type(3n + 3) .section-title::before { background: var(--mint); }
 
 .section-lede {
   color: var(--ink-muted);
@@ -514,7 +474,7 @@ section:nth-of-type(3n + 3) .section-title::before { background: var(--pink); }
   display: inline-block;
   padding: 12px 22px;
   border-radius: var(--radius);
-  background: var(--orange);
+  background: var(--coral);
   color: var(--ink);
   font-weight: 700;
   font-size: 0.95rem;
@@ -540,13 +500,13 @@ section:nth-of-type(3n + 3) .section-title::before { background: var(--pink); }
 .link-arrow {
   font-weight: 700;
   color: var(--ink);
-  border-bottom: 2px solid var(--red);
+  border-bottom: 2px solid var(--crimson);
   padding-bottom: 2px;
 }
 
 .link-arrow:hover {
   text-decoration: none;
-  color: var(--red);
+  color: var(--crimson);
 }
 
 /* Card grid -------------------------------------------------------------- */
@@ -597,7 +557,7 @@ main > section:nth-of-type(even) .card {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  background: var(--c, var(--yellow));
+  background: var(--c, var(--mustard));
   box-shadow: none;
   overflow: hidden;
   color: var(--ink);
@@ -663,19 +623,19 @@ main > section:nth-of-type(even) .card {
   box-shadow: 6px 8px 0 rgba(58, 29, 9, 0.18);
 }
 
-.c-red { --c: var(--red); }
-.c-yellow { --c: var(--yellow); }
-.c-sky { --c: var(--sky); }
-.c-orange { --c: var(--orange); }
-.c-pink { --c: var(--pink); }
-.c-olive { --c: var(--olive); }
-.c-blue { --c: var(--blue); }
+.c-crimson { --c: var(--crimson); }
+.c-mustard { --c: var(--mustard); }
+.c-lavender { --c: var(--lavender); }
+.c-coral { --c: var(--coral); }
+.c-mint { --c: var(--mint); }
+.c-teal { --c: var(--teal); }
+.c-navy { --c: var(--navy); }
 
-.c-red, .c-blue, .c-olive {
+.c-crimson, .c-navy, .c-teal {
   color: var(--cream) !important;
 }
 
-.grid .c-red p, .grid .c-blue p, .grid .c-olive p {
+.grid .c-crimson p, .grid .c-navy p, .grid .c-teal p {
   color: rgba(246, 236, 219, 0.88) !important;
 }
 
@@ -698,12 +658,12 @@ main > section:nth-of-type(even) .card {
   transform: rotate(-4deg) scale(1.03);
 }
 
-.grid .member-card:nth-child(7n + 2) { --ring: var(--sky); }
-.grid .member-card:nth-child(7n + 3) { --ring: var(--orange); }
-.grid .member-card:nth-child(7n + 4) { --ring: var(--pink); }
-.grid .member-card:nth-child(7n + 5) { --ring: var(--olive); }
-.grid .member-card:nth-child(7n + 6) { --ring: var(--blue); }
-.grid .member-card:nth-child(7n + 7) { --ring: var(--red); }
+.grid .member-card:nth-child(7n + 2) { --ring: var(--lavender); }
+.grid .member-card:nth-child(7n + 3) { --ring: var(--coral); }
+.grid .member-card:nth-child(7n + 4) { --ring: var(--mint); }
+.grid .member-card:nth-child(7n + 5) { --ring: var(--teal); }
+.grid .member-card:nth-child(7n + 6) { --ring: var(--navy); }
+.grid .member-card:nth-child(7n + 7) { --ring: var(--crimson); }
 
 .member-card h3 {
   margin: 0 0 6px;
@@ -738,7 +698,7 @@ main > section:nth-of-type(even) .card {
 .member-quote {
   margin: 16px 0 0 !important;
   padding: 12px 14px;
-  border-left: 4px solid var(--ring, var(--yellow));
+  border-left: 4px solid var(--ring, var(--mustard));
   background: rgba(58, 29, 9, 0.05);
   font-size: 0.86rem !important;
   line-height: 1.65;
@@ -796,14 +756,14 @@ main > section:nth-of-type(even) .card {
   content: "";
   width: 14px;
   height: 14px;
-  background: var(--orange);
+  background: var(--coral);
   border-radius: 50%;
   transition: border-radius 0.3s ease, transform 0.4s var(--ease-bounce), background 0.3s ease;
 }
 
 .grad-list[open] summary h3::after {
   border-radius: 0;
-  background: var(--blue);
+  background: var(--navy);
   transform: rotate(45deg);
 }
 
@@ -838,16 +798,16 @@ main > section:nth-of-type(even) .card {
   margin: 48px 0 14px;
   padding: 6px 16px 6px 18px;
   color: var(--ink);
-  background: var(--yellow);
+  background: var(--mustard);
   transform: rotate(-2deg);
 }
 
-.pub-year:nth-of-type(7n + 2) { background: var(--sky); transform: rotate(1.5deg); }
-.pub-year:nth-of-type(7n + 3) { background: var(--pink); }
-.pub-year:nth-of-type(7n + 4) { background: var(--orange); transform: rotate(1.5deg); }
-.pub-year:nth-of-type(7n + 5) { background: var(--olive); color: var(--cream); }
-.pub-year:nth-of-type(7n + 6) { background: var(--blue); color: var(--cream); transform: rotate(1.5deg); }
-.pub-year:nth-of-type(7n + 7) { background: var(--red); color: var(--cream); }
+.pub-year:nth-of-type(7n + 2) { background: var(--lavender); transform: rotate(1.5deg); }
+.pub-year:nth-of-type(7n + 3) { background: var(--mint); }
+.pub-year:nth-of-type(7n + 4) { background: var(--coral); transform: rotate(1.5deg); }
+.pub-year:nth-of-type(7n + 5) { background: var(--teal); color: var(--cream); }
+.pub-year:nth-of-type(7n + 6) { background: var(--navy); color: var(--cream); transform: rotate(1.5deg); }
+.pub-year:nth-of-type(7n + 7) { background: var(--crimson); color: var(--cream); }
 
 .pub-year:first-of-type {
   margin-top: 0;
@@ -884,7 +844,7 @@ main > section:nth-of-type(even) .card {
 }
 
 .pub-item:hover::before {
-  background: var(--red);
+  background: var(--crimson);
   border-radius: 0;
   transform: translateX(4px) rotate(45deg) scale(1.2);
 }
@@ -925,7 +885,7 @@ main > section:nth-of-type(even) .card {
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--red);
+  color: var(--crimson);
   font-size: 0.9rem;
   white-space: nowrap;
 }
@@ -974,19 +934,19 @@ main > section:nth-of-type(even) .card {
 .news-card::before {
   content: "";
   height: 8px;
-  background: var(--accent, var(--red));
+  background: var(--accent, var(--crimson));
 }
 
-.news-card:nth-child(7n + 2) { --accent: var(--yellow); }
-.news-card:nth-child(7n + 3) { --accent: var(--sky); }
-.news-card:nth-child(7n + 4) { --accent: var(--orange); }
-.news-card:nth-child(7n + 5) { --accent: var(--pink); }
-.news-card:nth-child(7n + 6) { --accent: var(--olive); }
-.news-card:nth-child(7n + 7) { --accent: var(--blue); }
+.news-card:nth-child(7n + 2) { --accent: var(--mustard); }
+.news-card:nth-child(7n + 3) { --accent: var(--lavender); }
+.news-card:nth-child(7n + 4) { --accent: var(--coral); }
+.news-card:nth-child(7n + 5) { --accent: var(--mint); }
+.news-card:nth-child(7n + 6) { --accent: var(--teal); }
+.news-card:nth-child(7n + 7) { --accent: var(--navy); }
 
 .news-card:hover {
   transform: rotate(-1deg) translateY(-4px);
-  box-shadow: 0 0 0 1px rgba(58, 29, 9, 0.08), 7px 9px 0 var(--accent, var(--red));
+  box-shadow: 0 0 0 1px rgba(58, 29, 9, 0.08), 7px 9px 0 var(--accent, var(--crimson));
 }
 
 .news-card:nth-child(even):hover {
@@ -1086,7 +1046,7 @@ main > section:nth-of-type(even) .card {
   aspect-ratio: 16 / 9;
   border: 0;
   border-radius: var(--radius);
-  box-shadow: 10px 10px 0 var(--sky);
+  box-shadow: 10px 10px 0 var(--lavender);
   filter: sepia(0.25) saturate(0.9);
 }
 
@@ -1107,7 +1067,7 @@ main > section:nth-of-type(even) .card {
 
 .gallery-item:hover {
   transform: rotate(-1.5deg) translateY(-3px);
-  box-shadow: 7px 9px 0 var(--orange);
+  box-shadow: 7px 9px 0 var(--coral);
 }
 
 .gallery-item img {
@@ -1162,7 +1122,7 @@ main > section:nth-of-type(even) .card {
   height: 44px;
   border: none;
   border-radius: 50%;
-  background: var(--orange);
+  background: var(--coral);
   color: var(--ink);
   font-size: 1.5rem;
   line-height: 1;
@@ -1196,9 +1156,16 @@ main > section:nth-of-type(even) .card {
   background: var(--c);
 }
 
-.site-footer .spaced {
-  margin-bottom: 22px;
-  font-size: 0.74rem;
+.footer-tagline {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink) !important;
+}
+
+.site-footer .footer-tagline {
+  margin-bottom: 18px;
+  font-size: 0.9rem;
 }
 
 .site-footer p {
@@ -1230,7 +1197,8 @@ main > section:nth-of-type(even) .card {
   *,
   *::before,
   *::after,
-  .block > i {
+  .tile,
+  .tile > i {
     animation: none !important;
     transition: none !important;
   }

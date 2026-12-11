@@ -1,4 +1,4 @@
-// Shared header/footer injection, mobile nav, the moving block compositions,
+// Shared header/footer injection, mobile nav, the turning tile compositions,
 // scroll reveal and the photo lightbox.
 // Each page includes <div id="site-header"></div> / <div id="site-footer"></div>
 // and sets <body data-page="..."> to highlight the active nav link.
@@ -11,47 +11,52 @@ const NAV_LINKS = [
   { href: "news.html", label: "소식", page: "news", en: "News" },
 ];
 
-const PALETTE = ["red", "yellow", "sky", "orange", "pink", "olive", "blue"];
+const PALETTE = ["crimson", "mustard", "lavender", "coral", "mint", "teal", "navy"];
 
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Shapes are placed in percentages of their box. Each entry:
-// [x, y, w, h, colour, shape, tilt(deg), depth (parallax strength)]
-const COMPOSITIONS = {
-  hero: [
-    [2, 0, 93, 15, "red", "rect", -0.4, 0.6],
-    [5, 15.4, 23.5, 84, "yellow", "rect", 1.2, 0.9],
-    [29.5, 15.4, 20, 41.5, "sky", "rect", 1.4, 1.2],
-    [50.5, 15.4, 43.5, 41.8, "orange", "round", 0, 1.6],
-    [26.5, 57.5, 62, 18.5, "pink", "rect", -1, 1.1],
-    [24.5, 78.2, 44, 21.2, "olive", "dome", 0, 0.8],
-    [70, 76.5, 24.5, 22.5, "blue", "rect", 1.6, 1.4],
-  ],
-  // small clusters for the inner page headers (box is 300 x 200)
-  research: [
-    [0, 0, 62, 24, "red", "rect", -2, 1],
-    [64, 0, 36, 54, "orange", "round", 0, 1.5],
-    [0, 26, 30, 74, "yellow", "rect", 2, 0.8],
-    [32, 56, 50, 44, "sky", "dome", 0, 1.2],
-  ],
-  people: [
-    [0, 0, 36, 54, "pink", "round", 0, 1.4],
-    [38, 0, 62, 26, "yellow", "rect", 1.5, 1],
-    [40, 30, 28, 70, "sky", "rect", -2, 0.8],
-    [70, 52, 30, 48, "olive", "dome", 0, 1.2],
-  ],
-  publications: [
-    [0, 0, 100, 20, "orange", "rect", -1, 0.8],
-    [6, 24, 26, 76, "blue", "rect", 1.5, 1.1],
-    [36, 24, 40, 60, "yellow", "round", 0, 1.5],
-    [78, 50, 22, 50, "pink", "rect", -2, 1],
-  ],
-  news: [
-    [0, 0, 30, 100, "yellow", "rect", 1.5, 0.8],
-    [33, 0, 67, 22, "red", "rect", -1, 1],
-    [33, 26, 34, 50, "sky", "round", 0, 1.4],
-    [69, 40, 31, 60, "pink", "rect", 2, 1.2],
-  ],
+// Tile compositions. Each tile: [background, shape colour, shape, turns]
+// shape: q = quarter circle, h = half circle, c = circle, t = triangle, f = flat
+// turns: how many 90° steps the shape starts rotated by.
+const TILE_LAYOUTS = {
+  hero: {
+    cols: 4,
+    tiles: [
+      ["navy", "mustard", "q", 0], ["coral", "tile-cream", "h", 2], ["tile-cream", "crimson", "c", 0], ["teal", "mint", "q", 1],
+      ["mustard", "navy", "h", 1], ["crimson", "coral", "q", 2], ["lavender", "tile-cream", "t", 0], ["tile-cream", "navy", "q", 3],
+      ["mint", "teal", "c", 0], ["tile-cream", "coral", "t", 1], ["navy", "lavender", "h", 0], ["coral", "mustard", "q", 1],
+      ["crimson", "tile-cream", "q", 3], ["teal", "teal", "f", 0], ["mustard", "crimson", "q", 0], ["lavender", "navy", "c", 0],
+    ],
+  },
+  // small clusters for the inner page headers (3 x 2)
+  research: {
+    cols: 3,
+    tiles: [
+      ["crimson", "mustard", "q", 0], ["tile-cream", "navy", "c", 0], ["teal", "mint", "h", 2],
+      ["mustard", "coral", "t", 1], ["navy", "lavender", "q", 2], ["coral", "tile-cream", "h", 0],
+    ],
+  },
+  people: {
+    cols: 3,
+    tiles: [
+      ["mint", "teal", "c", 0], ["coral", "mustard", "q", 1], ["navy", "tile-cream", "h", 0],
+      ["lavender", "crimson", "h", 2], ["tile-cream", "coral", "t", 0], ["mustard", "navy", "q", 3],
+    ],
+  },
+  publications: {
+    cols: 3,
+    tiles: [
+      ["navy", "mustard", "h", 1], ["crimson", "tile-cream", "q", 0], ["mint", "navy", "c", 0],
+      ["tile-cream", "teal", "q", 2], ["coral", "lavender", "t", 3], ["teal", "mint", "h", 0],
+    ],
+  },
+  news: {
+    cols: 3,
+    tiles: [
+      ["mustard", "crimson", "c", 0], ["teal", "tile-cream", "t", 2], ["coral", "navy", "q", 1],
+      ["navy", "coral", "q", 3], ["lavender", "mustard", "h", 0], ["tile-cream", "teal", "h", 2],
+    ],
+  },
 };
 
 function renderHeader() {
@@ -83,13 +88,6 @@ function renderHeader() {
   });
 }
 
-function spacedLine(text) {
-  return `<p class="spaced" aria-hidden="true">${text
-    .split(" ")
-    .map((w) => `<span>${w}</span>`)
-    .join("")}</p>`;
-}
-
 function renderFooter() {
   const mount = document.getElementById("site-footer");
   if (!mount) return;
@@ -103,73 +101,56 @@ function renderFooter() {
   mount.innerHTML = `
     <div class="footer-stripe" aria-hidden="true">${stripe}</div>
     <div class="container">
-      ${spacedLine("Culture Society Personality Lab")}
+      <p class="footer-tagline">Culture · Society · Personality Lab</p>
       <p>고려대학교 심리학부 문화·사회·성격심리 전공 (CSP Lab) · 서울특별시 성북구 안암로 145 법학관(구관)</p>
       <p>&copy; ${year} CSP Lab. All rights reserved.</p>
     </div>
   `;
 }
 
-// Block compositions ---------------------------------------------------------
+// Tile compositions -----------------------------------------------------------
 
-function buildBlocks(container, layout) {
+function buildTiles(container, layout) {
   container.innerHTML = "";
-  layout.forEach(([x, y, w, h, colour, shape, tilt, depth], i) => {
-    const el = document.createElement("div");
-    el.className = `block ${shape === "rect" ? "" : shape}`.trim();
-    el.dataset.depth = depth;
-    el.style.cssText = [
-      `--x:${x}%`,
-      `--y:${y}%`,
-      `--w:${w}%`,
-      `--h:${h}%`,
-      `--c:var(--${colour})`,
-      `--r:${tilt}deg`,
-      `--i:${i}`,
-      `--spin:${(i % 2 ? 1 : -1) * (6 + i * 2)}deg`,
-      `--dur:${6 + (i % 4) * 1.5}s`,
-      `--dx:${(i % 2 ? -1 : 1) * (2 + (i % 3))}px`,
-      `--dy:${-3 - (i % 4)}px`,
-      `--dr:${(i % 2 ? -1 : 1) * (0.6 + (i % 3) * 0.4)}deg`,
-    ].join(";");
-    el.appendChild(document.createElement("i"));
-    container.appendChild(el);
+  container.style.setProperty("--cols", layout.cols);
+  layout.tiles.forEach(([bg, fg, shape, turns], i) => {
+    const row = Math.floor(i / layout.cols);
+    const col = i % layout.cols;
+    const tile = document.createElement("div");
+    tile.className = `tile ${shape}`;
+    tile.dataset.turns = turns;
+    tile.style.cssText = `--bg:var(--${bg});--fg:var(--${fg});--rot:${turns * 90}deg;--d:${row + col}`;
+    tile.appendChild(document.createElement("i"));
+    container.appendChild(tile);
   });
 }
 
-function stack(container) {
+function turn(tile) {
+  if (tile.classList.contains("f")) return;
+  const turns = Number(tile.dataset.turns) + 1;
+  tile.dataset.turns = turns;
+  tile.style.setProperty("--rot", `${turns * 90}deg`);
+}
+
+function enter(container) {
   if (REDUCED_MOTION) return;
-  container.classList.remove("is-idle", "is-stacking");
-  // force a reflow so the entrance animation can replay
-  void container.offsetWidth;
-  container.classList.add("is-stacking");
-  const total = (container.children.length - 1) * 110 + 900;
-  clearTimeout(container._idleTimer);
-  container._idleTimer = setTimeout(() => {
-    container.classList.remove("is-stacking");
-    container.classList.add("is-idle");
-  }, total);
+  container.classList.remove("is-entering");
+  void container.offsetWidth; // restart the animation
+  container.classList.add("is-entering");
 }
 
-function setupParallax(area, container) {
-  if (REDUCED_MOTION || !window.matchMedia("(pointer: fine)").matches) return;
-  const blocks = () => container.querySelectorAll(".block");
-  area.addEventListener("pointermove", (e) => {
-    const rect = area.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    blocks().forEach((b) => {
-      const d = parseFloat(b.dataset.depth) || 1;
-      b.style.setProperty("--px", `${(nx * 22 * d).toFixed(1)}px`);
-      b.style.setProperty("--py", `${(ny * 16 * d).toFixed(1)}px`);
-    });
-  });
-  area.addEventListener("pointerleave", () => {
-    blocks().forEach((b) => {
-      b.style.setProperty("--px", "0px");
-      b.style.setProperty("--py", "0px");
-    });
-  });
+// every so often one tile turns a quarter, so the grid keeps quietly moving
+function startIdleTurns(container, every) {
+  if (REDUCED_MOTION) return;
+  let visible = true;
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(container);
+  }
+  setInterval(() => {
+    if (!visible || document.hidden) return;
+    const tiles = container.querySelectorAll(".tile:not(.f)");
+    if (tiles.length) turn(tiles[Math.floor(Math.random() * tiles.length)]);
+  }, every);
 }
 
 function shuffled(list) {
@@ -181,30 +162,38 @@ function shuffled(list) {
   return a;
 }
 
-function setupHeroBlocks() {
-  const container = document.querySelector(".blocks[data-blocks]");
+function setupHeroTiles() {
+  const container = document.querySelector(".tiles[data-tiles]");
   if (!container) return;
-  const base = COMPOSITIONS[container.dataset.blocks];
-  if (!base) return;
+  const layout = TILE_LAYOUTS[container.dataset.tiles];
+  if (!layout) return;
 
-  buildBlocks(container, base);
-  stack(container);
-  setupParallax(container.closest(".hero") || container, container);
+  buildTiles(container, layout);
+  enter(container);
+  startIdleTurns(container, 1300);
 
-  // click / tap: shuffle the colours and let the blocks fall into place again
-  const restack = () => {
-    const colours = shuffled(base.map((b) => b[4]));
-    buildBlocks(
-      container,
-      base.map((b, i) => [...b.slice(0, 4), colours[i], ...b.slice(5)])
-    );
-    stack(container);
+  if (!REDUCED_MOTION) {
+    // hovering a tile turns it
+    container.addEventListener("pointerover", (e) => {
+      const tile = e.target.closest(".tile");
+      if (tile && e.pointerType === "mouse") turn(tile);
+    });
+  }
+
+  // click / tap: deal the colours out again
+  const reshuffle = () => {
+    const pairs = shuffled(layout.tiles.map((t) => [t[0], t[1]]));
+    buildTiles(container, {
+      cols: layout.cols,
+      tiles: layout.tiles.map((t, i) => [pairs[i][0], pairs[i][1], t[2], Math.floor(Math.random() * 4)]),
+    });
+    enter(container);
   };
-  container.addEventListener("click", restack);
+  container.addEventListener("click", reshuffle);
   container.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      restack();
+      reshuffle();
     }
   });
 }
@@ -224,21 +213,22 @@ function setupPageHeader() {
     container.prepend(eyebrow);
   }
 
-  const layout = COMPOSITIONS[page];
+  const layout = TILE_LAYOUTS[page];
   if (!layout) return;
-  const blocks = document.createElement("div");
-  blocks.className = "header-blocks";
-  blocks.setAttribute("aria-hidden", "true");
-  header.appendChild(blocks);
-  buildBlocks(blocks, layout);
-  setupParallax(header, blocks);
+  const tiles = document.createElement("div");
+  tiles.className = "tiles header-tiles";
+  tiles.setAttribute("aria-hidden", "true");
+  header.appendChild(tiles);
+  buildTiles(tiles, layout);
+  enter(tiles);
+  startIdleTurns(tiles, 1800);
 }
 
 // Colour blocks for topic grids ------------------------------------------------
 
 function paintBlockGrids() {
   const cards = document.querySelectorAll(".blocks-grid > .card");
-  const order = ["yellow", "sky", "orange", "pink", "red", "olive", "blue"];
+  const order = ["mustard", "lavender", "coral", "mint", "crimson", "teal", "navy"];
   cards.forEach((card, i) => {
     card.classList.add(`c-${order[i % order.length]}`);
     card.dataset.num = String(i + 1).padStart(2, "0");
@@ -330,7 +320,7 @@ function setupLightbox() {
 document.addEventListener("DOMContentLoaded", () => {
   renderHeader();
   renderFooter();
-  setupHeroBlocks();
+  setupHeroTiles();
   setupPageHeader();
   paintBlockGrids();
   setupReveal();
