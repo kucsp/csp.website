@@ -339,13 +339,6 @@ a:hover {
   to { transform: scale(1); opacity: 1; }
 }
 
-.tiles-hint {
-  margin: 14px 0 0;
-  font-size: 0.8rem;
-  color: var(--ink-faint);
-  text-align: right;
-}
-
 @media (max-width: 900px) {
   .hero {
     padding: 48px 0 64px;
