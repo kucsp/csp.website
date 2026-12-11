@@ -707,6 +707,10 @@ main > section:nth-of-type(even) .card {
   font-size: 1.1rem;
 }
 
+.member-card h3 + .member-info {
+  margin-top: 16px !important;
+}
+
 .member-role {
   display: inline-block;
   font-family: var(--font-display);
